@@ -12,6 +12,15 @@ body:not(.dev) .nameplate, body:not(.dev) .dev-mark { display: none; }   /* draw
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--ar); }
+body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }   /* footer sits at the screen bottom */
+main { flex: 1 0 auto; width: 100%; }
+.top { width: 100%; }
+
+/* ——— dedication at the bottom of the screen ——— */
+.dedication { flex-shrink: 0; text-align: center; padding: 10px 24px calc(22px + env(safe-area-inset-bottom)); }
+.dedication .rule { display: block; width: min(320px, 60%); height: 1px; margin: 0 auto 12px;
+  background: linear-gradient(90deg, transparent, var(--gold-soft), var(--gold), var(--gold-soft), transparent); }
+.dedication p { margin: 0; font-size: clamp(19px, 2.4vw, 24px); color: var(--gold); letter-spacing: .01em; opacity: .92; }
 body { font-size: 19px; line-height: 1.6; }
 
 .top { max-width: 1280px; margin: 0 auto; padding: 20px 24px 6px; }
