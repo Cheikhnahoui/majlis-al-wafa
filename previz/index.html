@@ -35,13 +35,13 @@
         <label><input type="radio" name="ratio" value="16x9" checked> أفقي 16:9</label>
         <label><input type="radio" name="ratio" value="9x16"> عمودي 9:16</label>
         <label><input id="subsToggle" type="checkbox" checked> الأبيات</label>
-        <label><input id="hudToggle" type="checkbox" checked> بيانات اللقطة</label>
+        <label class="dev-only" hidden><input id="hudToggle" type="checkbox"> بيانات اللقطة</label>
       </div>
     </div>
     <div id="sceneBar" class="scene-bar"></div>
   </section>
 
-  <section class="shotlist">
+  <section class="shotlist dev-only" hidden>
     <h2>قائمة اللقطات <small>(اضغط على أي لقطة للانتقال إليها)</small></h2>
     <ol id="shots"></ol>
   </section>

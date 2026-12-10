@@ -7,6 +7,12 @@
     ["../data/shots.json", "../data/poem.json", "../data/characters.json"].map((u) => fetch(u).then((r) => r.json()))
   );
   const SHOTS = shotsDoc.shots, DUR = shotsDoc.duration, OFF = shotsDoc.audio_offset;
+
+  // Production details (shot list, shot overlay) are shown only with ?dev in the URL.
+  if (new URLSearchParams(location.search).has("dev")) {
+    document.querySelectorAll(".dev-only").forEach((el) => (el.hidden = false));
+    document.getElementById("hudToggle").checked = true;
+  }
   const byId = Object.fromEntries(cast.characters.map((c) => [c.id, c]));
 
   /* ——— layout (stage units, 1920×1080) ——— */
