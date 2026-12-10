@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مجلس الوفاء — المسودة الحركية (Animatic)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>مجلس الوفاء <span>المسودة الحركية · Animatic</span></h1>
+  <p class="disclaimer">هذه مسودة إخراجية لاختبار التوقيت وحركة الكاميرا وترتيب اللقطات مع الصوت الحقيقي. ليست الفيلم النهائي: الشخصيات هنا رموز بوجوه من الصور المرجعية، والإنتاج النهائي يتم بأدوات التوليد الموضحة في دليل الإنتاج.</p>
+</header>
+
+<main>
+  <section class="player">
+    <div id="viewport" class="viewport ratio-16x9">
+      <div id="stage" class="stage"></div>
+      <div id="dim" class="layer dim"></div>
+      <div id="titleMain" class="layer title-main"></div>
+      <div id="titleTag" class="layer title-tag"></div>
+      <div id="subs" class="subs"></div>
+      <div id="hud" class="hud"></div>
+      <div id="fade" class="layer fade"></div>
+      <div class="watermark">مسودة · ANIMATIC</div>
+      <button id="bigPlay" class="big-play" aria-label="تشغيل">▶</button>
+    </div>
+
+    <div class="controls">
+      <button id="playBtn" class="btn primary">▶ تشغيل</button>
+      <button id="restartBtn" class="btn">⟲ من البداية</button>
+      <input id="scrub" type="range" min="0" max="75" step="0.01" value="0" aria-label="الزمن">
+      <span id="clock" class="clock">0:00.0 / 1:15</span>
+      <div class="toggles">
+        <label><input type="radio" name="ratio" value="16x9" checked> أفقي 16:9</label>
+        <label><input type="radio" name="ratio" value="9x16"> عمودي 9:16</label>
+        <label><input id="subsToggle" type="checkbox" checked> الأبيات</label>
+        <label><input id="hudToggle" type="checkbox" checked> بيانات اللقطة</label>
+      </div>
+    </div>
+    <div id="sceneBar" class="scene-bar"></div>
+  </section>
+
+  <section class="shotlist">
+    <h2>قائمة اللقطات <small>(اضغط على أي لقطة للانتقال إليها)</small></h2>
+    <ol id="shots"></ol>
+  </section>
+</main>
+
+<audio id="audio" src="../assets/audio/recitation_original.ogg" preload="auto"></audio>
+<script src="previz.js"></script>
+</body>
+</html>

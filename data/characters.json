@@ -1,0 +1,66 @@
+{
+  "rules": [
+    "كل مرجع مرتبط باسم واحد فقط، ولا يُستدل على الهوية من الموقع في الصورة الجماعية",
+    "لا تُغيَّر ملامح الوجه الأصلية ولا تُخترع ملامح",
+    "الملابس المعتمدة: ملابس الصورة الجماعية",
+    "الأشخاص الظاهرون في خلفيات الصور مستبعدون تمامًا"
+  ],
+  "seating_order_screen_right_to_left": ["ibrahim_niass", "mohamedou_nahwi", "mohamed_hafiz_nahwi", "khalil_nahwi"],
+  "characters": [
+    {
+      "id": "ibrahim_niass",
+      "name": "الشيخ إبراهيم انياس",
+      "role": "شيخ — البيت 2",
+      "reference": "assets/references/ibrahim_niass.webp",
+      "reference_size": [750, 1280],
+      "face_crop": { "x": 120, "y": 30, "size": 430 },
+      "face_traits": ["بشرة داكنة", "وجه مستدير ممتلئ ووجنتان بارزتان", "نظارة بعدسات مستديرة وإطار علوي", "لحية قصيرة يغلب عليها البياض وشارب خفيف", "ابتسامة عريضة"],
+      "wardrobe": { "garment": "دراعة بيضاء", "head": "عمامة بيضاء كبيرة", "glasses": true, "robe_color": "#f1ece1", "trim_color": "#d9cfb8" },
+      "notes": "المرجع صورة قديمة بلا ألوان؛ الألوان مأخوذة من الصورة الجماعية. يُستبعد الشخص الظاهر في الخلفية."
+    },
+    {
+      "id": "mohamedou_nahwi",
+      "name": "الشيخ محمدو النحوي",
+      "role": "«السابق الأول» — البيت 3",
+      "reference": "assets/references/mohamedou_nahwi.webp",
+      "reference_size": [1195, 896],
+      "face_crop": { "x": 395, "y": 0, "size": 450 },
+      "face_traits": ["شيخ مسن بتجاعيد عميقة", "بشرة قمحية عليها نمش وبقع داكنة", "نظارة بإطار داكن بيضاوي", "لحية بيضاء كثيفة متوسطة الطول وشارب أبيض"],
+      "wardrobe": { "garment": "ملابس بيضاء", "head": "عمامة بيضاء", "glasses": true, "robe_color": "#efeadf", "trim_color": "#d6ccb6" }
+    },
+    {
+      "id": "mohamed_hafiz_nahwi",
+      "name": "الشيخ محمد الحافظ النحوي",
+      "role": "«حافظ العهد» — البيت 4",
+      "reference": "assets/references/mohamed_hafiz_nahwi.webp",
+      "reference_size": [720, 480],
+      "face_crop": { "x": 195, "y": 50, "size": 285 },
+      "face_traits": ["بشرة قمحية فاتحة", "بلا نظارة", "لحية بيضاء قصيرة مشذبة وشارب أبيض خفيف", "تجاعيد حول العينين وابتسامة هادئة"],
+      "wardrobe": { "garment": "دراعة زرقاء بحافة ذهبية", "head": "عمامة بيضاء", "glasses": false, "robe_color": "#2f7fd0", "trim_color": "#d8a640" },
+      "notes": "الدقة متوسطة؛ يُقبل مرجع أوضح. يُستبعد الحشد في الخلفية وشعار الجهة الإعلامية."
+    },
+    {
+      "id": "khalil_nahwi",
+      "name": "الشيخ الخليل النحوي",
+      "role": "«خليلنا» — البيت 5",
+      "reference": "assets/references/khalil_nahwi.jpg",
+      "reference_size": [818, 1280],
+      "face_crop": { "x": 160, "y": 300, "size": 440 },
+      "face_traits": ["بشرة قمحية مائلة للسمرة", "نظارة بإطار رفيع مستطيل", "لحية بيضاء قصيرة مشذبة وشارب أبيض", "تعبير جاد هادئ"],
+      "wardrobe": { "garment": "دراعة زرقاء فاتحة منقوشة", "head": "عمامة بيضاء", "glasses": true, "robe_color": "#9fb6e6", "trim_color": "#dfe6f6" },
+      "notes": "يُتجاهل النص المكتوب على الصورة والملف الأحمر."
+    },
+    {
+      "id": "mohamed_mushri",
+      "name": "محمد المشري",
+      "role": "الشخصية الرئيسية — يقف ويلقي القصيدة",
+      "reference": "assets/references/group_reference.webp",
+      "reference_size": [828, 569],
+      "face_crop": { "x": 352, "y": 128, "size": 125 },
+      "extra_references": ["assets/references/mushri_01_daraa.png", "assets/references/mushri_02_suit.webp"],
+      "face_traits": ["بشرة سمراء داكنة", "وجه ممتلئ", "لحية سوداء قصيرة متصلة بالشارب", "شعر أسود قصير مجعد", "حاجبان كثيفان"],
+      "wardrobe": { "garment": "دراعة بيضاء مطرزة", "head": "طاقية حمراء", "glasses": true, "robe_color": "#f4f0e6", "trim_color": "#c9b98f" },
+      "notes": "في المسودة يُقصّ الوجه من الصورة الجماعية لأنها تُظهر المظهر المعتمد (الطاقية الحمراء والنظارة). الملامح الدقيقة تؤخذ من الصورتين الفرديتين."
+    }
+  ]
+}
