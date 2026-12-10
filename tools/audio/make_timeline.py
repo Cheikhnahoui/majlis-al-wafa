@@ -18,23 +18,39 @@ total = int(round(shots["duration"] * sr)); off = int(round(shots["audio_offset"
 track = np.zeros(total, np.float32)
 n = min(len(x), total - off); track[off:off + n] = x[:n]
 vo_path = os.path.join(ROOT, "data", "voiceover.json")
-if os.path.exists(vo_path):   # intro/outro voice excerpts, fitted inside the existing timing
-    vo = json.load(open(vo_path, encoding="utf-8"))
+if os.path.exists(vo_path):   # spoken intro: pieces of the voice recording, joined in their pauses,
+    vo = json.load(open(vo_path, encoding="utf-8"))          # ending exactly at vo["end_at"]
     v, vsr = sf.read(os.path.join(ROOT, vo["source"]), dtype="float32")
     if v.ndim > 1:
         v = v.mean(1)
     assert vsr == sr, "resampling not implemented"
-    g = 10 ** (vo["gain_db"] / 20); nf = int(sr * vo["fade_ms"] / 1000)
-    for seg in vo["segments"]:
-        clip = v[int(seg["src_in"] * sr): int(seg["src_out"] * sr)].copy() * g
-        ramp = np.sin(np.linspace(0, np.pi / 2, nf)) ** 2
-        clip[:nf] *= ramp; clip[-nf:] *= ramp[::-1]
-        at = int(seg["film_at"] * sr); end = at + len(clip)
-        assert end <= total, f"{seg['part']} would run past the film end"
-        busy = np.abs(track[at:end]).max()
-        assert busy == 0, f"{seg['part']} overlaps the recitation"
-        track[at:end] += clip
-        print("%s: src %.2f-%.2f -> film %.2f-%.2f" % (seg["part"], seg["src_in"], seg["src_out"], at / sr, end / sr))
+    nf = int(sr * vo["fade_ms"] / 1000)
+    ramp = np.sin(np.linspace(0, np.pi / 2, nf)) ** 2
+    parts = []
+    for k, pc in enumerate(vo["pieces"]):
+        c = v[int(round(pc["src_in"] * sr)): int(round(pc["src_out"] * sr))].copy()
+        c[:nf] *= ramp
+        if k < len(vo["pieces"]) - 1:
+            c[-nf:] *= ramp[::-1]
+        parts.append(c)
+    clip = np.concatenate(parts) * 10 ** (vo["gain_db"] / 20)
+    ne = int(sr * vo["end_fade_ms"] / 1000)
+    clip[-ne:] *= np.linspace(1, 0, ne)
+    end = int(round(vo["end_at"] * sr)); at = end - len(clip)
+    assert at >= 0, "voice excerpt is longer than the time before the recitation"
+    # the recitation file opens with ~0.1 s of room tone before the first word: hand it over to the
+    # voice (that stretch must be speech-free) so the voice runs straight into the first word
+    lead = track[at:end]
+    assert np.sqrt((lead ** 2).mean()) < 10 ** (-45 / 20), "voice overlaps recitation speech"
+    nz = np.nonzero(np.abs(lead) > 0)[0]
+    if len(nz):
+        g = np.zeros(len(lead), np.float32)
+        nfi = int(0.015 * sr)
+        g[-nfi:] = np.linspace(0, 1, nfi)
+        track[at:end] *= g
+        print("room tone before the first word: %.3f s, max %.4f (faded under the voice)" % ((len(lead) - nz[0]) / sr, np.abs(lead).max()))
+    track[at:end] += clip
+    print("voice: %.2f s placed at film %.2f-%.2f, peak %.2f" % (len(clip) / sr, at / sr, end / sr, np.abs(clip).max()))
 pcm = (np.clip(track, -1, 1) * 32767).astype("<i2").tobytes()
 enc = lameenc.Encoder(); enc.set_bit_rate(96); enc.set_in_sample_rate(sr); enc.set_channels(1); enc.set_quality(2)
 out = enc.encode(pcm) + enc.flush()

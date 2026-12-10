@@ -1,12 +1,13 @@
 {
-  "source": "assets/audio/intro_outro_original.ogg",
-  "note": "Excerpts of the supplied voice recording (unaltered speed/pitch), placed inside the existing intro and outro time. Cut points sit on measured speech pauses. Film duration and shot timings are unchanged.",
-  "gain_db": 3.3,
-  "fade_ms": 40,
-  "segments": [
-    { "part": "intro", "src_in": 0.39, "src_out": 14.93, "film_at": 1.2,
-      "why": "opening of the recording up to a 0.18 s pause; ends 3.4 s before the recitation starts (19.1 s)" },
-    { "part": "outro", "src_in": 24.22, "src_out": 30.14, "film_at": 63.0,
-      "why": "closing part, after the recording's longest break (0.40 s) up to a 0.29 s pause; the last 1.1 s of the recording is cut off mid-word and is not used" }
+  "source": "assets/audio/intro_voice_v2_original.ogg",
+  "note": "Voice recording used ONLY over the intro and Mushri's appearance (S01-S04). It ends exactly where the recitation's first word begins (film 19.12 s): no silence between them. Not used in the outro. Film length and shot timings unchanged. Speed and pitch unchanged; only two sentence pauses are shortened (0.48 s and 0.46 s -> 0.25 s) so the excerpt fits.",
+  "gain_db": 3.7,
+  "fade_ms": 20,
+  "end_fade_ms": 30,
+  "end_at": 19.12,
+  "pieces": [
+    { "src_in": 6.39,  "src_out": 9.78,  "why": "starts after the 0.23 s pause at 6.16 s; keeps 0.25 s of the 9.53 s pause" },
+    { "src_in": 10.01, "src_out": 20.47, "why": "keeps 0.25 s of the 20.22 s pause" },
+    { "src_in": 20.68, "src_out": 25.94, "why": "to the end of the recording, which runs straight into the first verse" }
   ]
 }
