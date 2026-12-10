@@ -11,6 +11,7 @@
   // Production details (shot list, shot overlay) are shown only with ?dev in the URL.
   if (new URLSearchParams(location.search).has("dev")) {
     document.querySelectorAll(".dev-only").forEach((el) => (el.hidden = false));
+    document.body.classList.add("dev");
     document.getElementById("hudToggle").checked = true;
   }
   const byId = Object.fromEntries(cast.characters.map((c) => [c.id, c]));
@@ -61,7 +62,7 @@
       <g class="body">
         <path d="M${x - 92},${top} Q${x - 175},${top + 70} ${x - 200},1005 L${x + 200},1005 Q${x + 175},${top + 70} ${x + 92},${top} Z" fill="${w.robe_color}"/>
         <path d="M${x - 46},${top + 4} L${x},${top + 120} L${x + 46},${top + 4}" fill="none" stroke="${w.trim_color}" stroke-width="8"/>
-        <rect x="${x - 70}" y="${top + 140}" width="140" height="150" rx="6" fill="none" stroke="${w.trim_color}" stroke-width="5" stroke-dasharray="14 8"/>
+        <rect class="dev-mark" x="${x - 70}" y="${top + 140}" width="140" height="150" rx="6" fill="none" stroke="${w.trim_color}" stroke-width="5" stroke-dasharray="14 8"/>
         <path d="M${x - 120},${top + 250} Q${x},${top + 300} ${x + 120},${top + 250}" fill="none" stroke="#00000018" stroke-width="14"/>
       </g>
       <g class="head" style="transform-origin:${x}px ${headY + r}px">${faceSVG(c, x, headY, r, "speakRing")}</g>

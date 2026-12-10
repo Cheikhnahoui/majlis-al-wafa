@@ -1,3 +1,5 @@
+[hidden] { display: none !important; }   /* production-only elements stay hidden without ?dev */
+body:not(.dev) .nameplate, body:not(.dev) .dev-mark { display: none; }   /* drawing markers: dev view only */
 :root {
   --bg: #14100b;
   --panel: #1f1912;
