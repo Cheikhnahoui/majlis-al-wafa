@@ -222,6 +222,21 @@
   const stage = $("stage"), vp = $("viewport");
   let activeShot = null;
 
+  // photoreal renders (tools/composite) replace the drawing for these shots; others keep the SVG
+  const R = "../renders/";
+  const PLATE_FILES = {
+    mushri: "closeup_S05_mohamed_mushri.jpg", ibrahim: "closeup_S07_ibrahim_niass.jpg",
+    mohamedou: "closeup_S09_mohamedou_nahwi.jpg", hafiz: "closeup_S11_mohamed_hafiz_nahwi.jpg",
+    khalil: "closeup_S13_khalil_nahwi.jpg", group: "hero_S15.jpg",
+  };
+  const PLATE_FOR = { S05: "mushri", S08: "mushri", S10: "mushri", S12: "mushri", S07: "ibrahim",
+    S09: "mohamedou", S11: "hafiz", S13: "khalil", S15: "group", S16: "group", S17: "group" };
+  const plates = {};
+  for (const [k, f] of Object.entries(PLATE_FILES)) {
+    const img = new Image(); img.src = R + f; img.alt = ""; img.decoding = "async";
+    $("plates").appendChild(img); plates[k] = img;
+  }
+
   function shotAt(time) { return SHOTS.find((s) => time >= s.start && time < s.end) || SHOTS[SHOTS.length - 1]; }
 
   function render() {
@@ -236,6 +251,14 @@
     const halfW = vw / sc / 2, halfH = vh / sc / 2;
     cx = clamp(cx, halfW, 1920 - halfW); cy = clamp(cy, halfH, 1080 - halfH);
     stage.style.transform = `translate(${vw / 2 - cx * sc}px, ${vh / 2 - cy * sc}px) scale(${sc})`;
+
+    // photoreal plate with a slow push-in across the shot
+    const pk = PLATE_FOR[s.id];
+    for (const [k, img] of Object.entries(plates)) {
+      const on = k === pk && img.complete && img.naturalWidth > 0;
+      img.classList.toggle("on", on);
+      if (on) img.style.transform = `scale(${(1 + 0.045 * e).toFixed(4)})`;
+    }
 
     // fades, dim, titles
     let fade = 0;
