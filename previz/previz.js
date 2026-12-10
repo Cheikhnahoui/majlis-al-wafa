@@ -174,12 +174,17 @@
   $("shots").addEventListener("click", (e) => { const li = e.target.closest("li"); if (li) seek(+li.dataset.t + 0.01); });
   sceneBar.addEventListener("click", (e) => { const r = sceneBar.getBoundingClientRect(); seek(((e.clientX - r.left) / r.width) * DUR); });
 
-  /* ——— clock & audio sync ——— */
+  /* ——— clock & audio ———
+   * The audio file spans the whole film (silence, then the recitation at audio_offset, then
+   * silence), so while playing the audio element IS the clock: it is started inside the user's
+   * tap (required on phones) and never re-seeked or restarted by the animation loop. */
   const audio = $("audio");
-  let t = 0, playing = false, last = 0, actx, analyser, buf;
+  let t = 0, playing = false, last = 0, actx, analyser, buf, audioOK = true;
+  const TOUCH = matchMedia("(pointer: coarse)").matches;
 
   function ensureAnalyser() {
-    if (actx) return;
+    // the voice-level meter routes audio through Web Audio; phones can mute or delay that path
+    if (actx || TOUCH) return;
     try {
       actx = new AudioContext();
       const src = actx.createMediaElementSource(audio);
@@ -193,20 +198,25 @@
     let s = 0; for (const v of buf) { const d = (v - 128) / 128; s += d * d; }
     return Math.sqrt(s / buf.length);
   }
-  function syncAudio() {
-    const at = t - OFF, inside = at >= 0 && at < poem.audio.duration_sec;
-    if (playing && inside) {
-      if (Math.abs(audio.currentTime - at) > 0.25) audio.currentTime = at;
-      if (audio.paused) audio.play().catch(() => {});
-    } else if (!audio.paused) audio.pause();
-  }
   function setPlaying(p) {
-    playing = p; ensureAnalyser(); if (actx && actx.state === "suspended") actx.resume();
+    playing = p;
+    ensureAnalyser(); if (actx && actx.state === "suspended") actx.resume();
+    if (p) {
+      audioOK = true;
+      if (Math.abs(audio.currentTime - t) > 0.05) audio.currentTime = t;
+      const pr = audio.play();                       // called synchronously inside the tap
+      if (pr) pr.catch((err) => { console.warn("audio blocked", err); audioOK = false; });
+    } else audio.pause();
     $("playBtn").textContent = p ? "❚❚ إيقاف مؤقت" : "▶ تشغيل";
     $("bigPlay").hidden = p;
-    last = performance.now(); syncAudio();
+    last = performance.now();
   }
-  function seek(v) { $("bigPlay").hidden = true; t = clamp(v, 0, DUR); if (!audio.paused || playing) { audio.currentTime = clamp(t - OFF, 0, poem.audio.duration_sec); } syncAudio(); render(); }
+  function seek(v) {
+    $("bigPlay").hidden = true; t = clamp(v, 0, DUR);
+    audio.currentTime = t;                           // one seek per user action, never from the loop
+    render();
+  }
+  audio.addEventListener("ended", () => { t = DUR; setPlaying(false); render(); });
 
   $("playBtn").onclick = $("bigPlay").onclick = () => { if (t >= DUR) t = 0; setPlaying(!playing); };
   $("restartBtn").onclick = () => { seek(0); setPlaying(true); };
@@ -307,11 +317,11 @@
 
   function frame(now) {
     if (playing) {
-      const at = t - OFF;
-      if (!audio.paused && at >= 0 && at < poem.audio.duration_sec) t = audio.currentTime + OFF; // audio is master clock
+      // audio is the master clock; while it is still buffering (paused-by-browser / waiting) the
+      // picture waits for it instead of running ahead. Without usable audio, fall back to the timer.
+      if (audioOK && !audio.error) t = audio.currentTime;
       else t += (now - last) / 1000;
       if (t >= DUR) { t = DUR; setPlaying(false); }
-      syncAudio();
     }
     last = now;
     render();
