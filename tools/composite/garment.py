@@ -211,3 +211,43 @@ def extend(rgb, a, rows, target_w, seated, skin_mask=None, synth="lama"):
     out_a = cv2.GaussianBlur(out_a, (0, 0), 0.8)
     out_a[:h - 2, ox:ox + w] = np.maximum(out_a[:h - 2, ox:ox + w], a[:h - 2])
     return out_rgb, out_a, ox
+
+
+def complete_side(rgb, a, face_cx, below_y=0):
+    """The photo's frame cut the body along its left or right edge: rebuild the missing side.
+
+    Target silhouette = union of the silhouette and its mirror about the face centre; LaMa fills the
+    difference from the surrounding garment (sandwiched by a mirrored copy, so it interpolates).
+    """
+    h, w = a.shape
+    right = (a[:, -4:].max(1) > 0.5).mean() > 0.2      # silhouette runs into the crop edge
+    left = (a[:, :4].max(1) > 0.5).mean() > 0.2
+    if not (left or right):
+        return rgb, a, 0
+    a = a.copy()
+    if right:   # the last columns along the cut carry the photo's frame line: rebuild them too
+        a[below_y:, -14:] = 0
+    if left:
+        a[below_y:, :14] = 0
+    cx = int(round(face_cx))
+    half = max(cx, w - cx)
+    W2 = 2 * half + 8
+    ox = W2 // 2 - cx
+    R = np.zeros((h, W2, 3), np.float32); A = np.zeros((h, W2), np.float32)
+    R[:, ox:ox + w] = rgb; A[:, ox:ox + w] = a
+    A_t = np.maximum(A, A[:, ::-1])
+    hole = (A_t > 0.5) & (A < 0.5)
+    hole[:below_y] = False                       # head and turban are never mirrored
+    known = cv2.erode((A > 0.9).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
+    if hole.sum() < 20:
+        return rgb, a, 0
+    # mirrored copy of the garment as a guide beside the hole -> LaMa interpolates
+    guide = np.concatenate([R, R[:, ::-1]], 1); gk = np.concatenate([known, known[:, ::-1]], 1)
+    fill = lama_fill(guide, ~gk)[:, :W2]
+    R = np.where(hole[..., None], fill, R)
+    A = np.maximum(A, A_t * hole)
+    # where the real and mirrored silhouettes meet, a 1-px column of partial alpha would let the
+    # room shine through as a bright line: close it
+    closed = cv2.morphologyEx(A, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8))
+    A[below_y:] = np.maximum(A[below_y:], closed[below_y:])
+    return R, A, ox

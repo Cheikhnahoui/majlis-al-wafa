@@ -35,9 +35,10 @@ PEOPLE = [  # id, x (m, +x = screen right), z (m), head-centre height (m), skin 
     dict(id="mohamedou_nahwi",     x=1.02,  z=SHEIKH_Z, y=SEATED_HEAD_Y, skin=0.20,  keep=None, seated=True),
     dict(id="mohamed_hafiz_nahwi", x=-1.02, z=SHEIKH_Z, y=SEATED_HEAD_Y, skin=0.23,  keep=335, seated=True),
     dict(id="khalil_nahwi",        x=-1.72, z=SHEIKH_Z, y=SEATED_HEAD_Y, skin=0.17,  keep=None, seated=True),
-    dict(id="mohamed_mushri",      x=-0.10, z=3.25,     y=1.63,          skin=0.10,  keep=360, seated=False),
+    dict(id="mohamed_mushri",      x=-0.08, z=2.25,     y=1.63,          skin=0.10,  keep=None, seated=False),
 ]
-FOCUS_Z, N_STOP = 4.0, 4.0   # focus distance (m), aperture
+FOCUS_Z, N_STOP = 2.3, 5.6   # focus on Mushri; sheikhs fall slightly soft
+HERO_CAM = dict(cam=[0, 1.55, 0], pitch_deg=-3.0, hfov_deg=50)   # standing eye level: frame cuts Mushri at the waist
 SENSOR_W = 0.0249
 
 
@@ -140,6 +141,9 @@ def place(p, meta):
     if p["id"] == "ibrahim_niass":
         rgb = colorize_mono(rgb, a)
     fx, fy, fw, fh = meta["face"]
+    if not p["seated"]:
+        rgb, a, ox_s = garment.complete_side(rgb, a, fx + fw / 2, below_y=int(fy + fh * 0.95))
+        fx += ox_s
     (u, v), zc = S.project(np.array([p["x"], p["y"], p["z"]]))
     sc = FACE_REAL_H * S.F_PX / zc / fh
     interp = cv2.INTER_AREA if sc < 1 else cv2.INTER_CUBIC
@@ -334,4 +338,7 @@ def main(people=None, name="hero_S15"):
 
 
 if __name__ == "__main__":
+    S.set_camera(**{"cam": HERO_CAM["cam"]}, pitch_deg=HERO_CAM["pitch_deg"], hfov_deg=HERO_CAM["hfov_deg"])
+    # soft frontal key from the audience side (a large warm bounce), so the reciter's face reads
+    S.LIGHTS.append((np.array([0.9, 2.1, 0.6]), np.array([1.0, 0.80, 0.62]), 0.55))
     main()
