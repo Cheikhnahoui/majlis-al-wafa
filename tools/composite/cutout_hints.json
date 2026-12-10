@@ -1,0 +1,362 @@
+{
+  "_doc": "Per-reference segmentation hints for GrabCut. Boxes are [x0, y0, x1, y1] in source pixels. rect = region that contains the person; fg/bg = definite foreground/background seeds; crop_bottom = lowest row kept (hides foreground objects / unusable parts). face = face box [x0,y0,x1,y1] (forced foreground). inpaint = boxes removed (watermarks) before segmentation. luma_bg = pixels darker than `below` inside region (outside face) become background. despill = remove backdrop colour cast from edges. choke = pixels to erode from the final matte (kills thin backdrop fringes).",
+  "ibrahim_niass": {
+    "src": "assets/references/ibrahim_niass.webp",
+    "rect": [
+      8,
+      22,
+      742,
+      1278
+    ],
+    "fg": [
+      [
+        200,
+        120,
+        470,
+        420
+      ],
+      [
+        180,
+        520,
+        600,
+        1000
+      ],
+      [
+        270,
+        880,
+        520,
+        1080
+      ]
+    ],
+    "bg": [
+      [
+        590,
+        120,
+        750,
+        560
+      ],
+      [
+        50,
+        300,
+        170,
+        470
+      ],
+      [
+        600,
+        0,
+        750,
+        110
+      ],
+      [
+        478,
+        285,
+        570,
+        440
+      ],
+      [
+        172,
+        335,
+        214,
+        445
+      ]
+    ],
+    "crop_bottom": 1120,
+    "monochrome": true,
+    "face": [
+      200,
+      120,
+      470,
+      470
+    ]
+  },
+  "mohamedou_nahwi": {
+    "src": "assets/references/mohamedou_nahwi.webp",
+    "rect": [
+      60,
+      0,
+      1150,
+      896
+    ],
+    "fg": [
+      [
+        470,
+        60,
+        760,
+        360
+      ],
+      [
+        480,
+        400,
+        720,
+        880
+      ],
+      [
+        330,
+        420,
+        900,
+        860
+      ],
+      [
+        430,
+        12,
+        800,
+        120
+      ]
+    ],
+    "bg": [
+      [
+        0,
+        0,
+        300,
+        250
+      ],
+      [
+        900,
+        0,
+        1195,
+        250
+      ]
+    ],
+    "crop_bottom": 896,
+    "face": [
+      470,
+      60,
+      780,
+      400
+    ],
+    "choke": 3
+  },
+  "mohamed_hafiz_nahwi": {
+    "src": "assets/references/mohamed_hafiz_nahwi.webp",
+    "rect": [
+      150,
+      52,
+      578,
+      480
+    ],
+    "fg": [
+      [
+        260,
+        120,
+        380,
+        300
+      ],
+      [
+        230,
+        330,
+        520,
+        470
+      ]
+    ],
+    "bg": [
+      [
+        0,
+        0,
+        720,
+        50
+      ],
+      [
+        0,
+        0,
+        140,
+        480
+      ],
+      [
+        585,
+        0,
+        720,
+        480
+      ],
+      [
+        440,
+        60,
+        578,
+        200
+      ],
+      [
+        240,
+        232,
+        272,
+        300
+      ],
+      [
+        235,
+        292,
+        276,
+        322
+      ],
+      [
+        505,
+        250,
+        562,
+        318
+      ]
+    ],
+    "crop_bottom": 480,
+    "face": [
+      240,
+      110,
+      400,
+      330
+    ],
+    "inpaint": [
+      [
+        478,
+        405,
+        585,
+        452
+      ]
+    ]
+  },
+  "khalil_nahwi": {
+    "src": "assets/references/khalil_nahwi.jpg",
+    "rect": [
+      8,
+      305,
+      805,
+      1275
+    ],
+    "fg": [
+      [
+        240,
+        330,
+        500,
+        740
+      ],
+      [
+        200,
+        780,
+        520,
+        975
+      ],
+      [
+        90,
+        800,
+        700,
+        960
+      ]
+    ],
+    "bg": [
+      [
+        560,
+        360,
+        800,
+        660
+      ],
+      [
+        0,
+        0,
+        818,
+        300
+      ],
+      [
+        0,
+        300,
+        150,
+        640
+      ],
+      [
+        0,
+        305,
+        198,
+        742
+      ],
+      [
+        545,
+        305,
+        805,
+        738
+      ],
+      [
+        205,
+        305,
+        285,
+        342
+      ]
+    ],
+    "crop_bottom": 975,
+    "face": [
+      230,
+      380,
+      520,
+      740
+    ],
+    "luma_bg": {
+      "region": [
+        0,
+        305,
+        805,
+        765
+      ],
+      "below": 115
+    }
+  },
+  "mohamed_mushri": {
+    "src": "assets/references/mushri_01_daraa.png",
+    "rect": [
+      2,
+      8,
+      342,
+      550
+    ],
+    "fg": [
+      [
+        150,
+        60,
+        270,
+        200
+      ],
+      [
+        80,
+        260,
+        300,
+        520
+      ]
+    ],
+    "bg": [
+      [
+        345,
+        0,
+        371,
+        550
+      ],
+      [
+        0,
+        0,
+        80,
+        60
+      ],
+      [
+        300,
+        0,
+        345,
+        40
+      ],
+      [
+        0,
+        0,
+        100,
+        175
+      ],
+      [
+        300,
+        0,
+        345,
+        250
+      ],
+      [
+        262,
+        25,
+        300,
+        180
+      ]
+    ],
+    "crop_bottom": 550,
+    "face": [
+      130,
+      40,
+      290,
+      230
+    ]
+  }
+}
