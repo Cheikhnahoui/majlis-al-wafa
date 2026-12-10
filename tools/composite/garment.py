@@ -73,11 +73,89 @@ def quilt(src, src_mask, out_h, out_w, u_of_col, patch=22, overlap=7, candidates
     return out[:out_h, :out_w]
 
 
+_LAMA = None
+
+
+def lama_fill(rgb, hole):
+    """LaMa (Suvorov et al. 2022) inpainting. rgb: HxWx3 float [0,1]; hole: HxW bool (True = synthesise)."""
+    global _LAMA
+    if _LAMA is None:
+        import os, onnxruntime as ort
+        root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+        _LAMA = ort.InferenceSession(os.path.join(root, "models", "lama_fp32.onnx"), providers=["CPUExecutionProvider"])
+    H, W = hole.shape
+    # push-pull pre-fill so resampling never mixes black hole pixels into the context edge
+    kn = (~hole).astype(np.float32)
+    fill = rgb * kn[..., None]
+    est = np.zeros_like(rgb); wsum = np.zeros(hole.shape, np.float32)
+    for sig in (2, 6, 18, 54):
+        bw = cv2.GaussianBlur(kn, (0, 0), sig)
+        bc = cv2.GaussianBlur(fill, (0, 0), sig)
+        take = (wsum < 1e-3) & (bw > 1e-3)
+        est[take] = bc[take] / bw[take][:, None]; wsum[take] = 1
+    est[wsum < 1e-3] = fill.sum((0, 1)) / max(1.0, kn.sum())
+    rgb = np.where(hole[..., None], est, rgb)
+    sc = 512 / max(H, W)
+    h2, w2 = max(8, int(round(H * sc))), max(8, int(round(W * sc)))
+    im = cv2.resize(rgb, (w2, h2), interpolation=cv2.INTER_AREA)
+    mk = cv2.resize(hole.astype(np.float32), (w2, h2), interpolation=cv2.INTER_NEAREST)
+    # pad to 512 by mirroring the context *and* its holes: a band of pure hole would make LaMa
+    # treat the strip as a tiny island and fill it with a dark average
+    def pad(x):
+        while x.shape[0] < 512 or x.shape[1] < 512:
+            x = cv2.copyMakeBorder(x, 0, max(0, min(512 - x.shape[0], x.shape[0] - 1)),
+                                   0, max(0, min(512 - x.shape[1], x.shape[1] - 1)), cv2.BORDER_REFLECT)
+        return x[:512, :512]
+    im = pad(im); mk = pad(mk)
+    im = im * (1 - mk[..., None])
+    out = _LAMA.run(None, {"image": im.transpose(2, 0, 1)[None].astype(np.float32),
+                           "mask": mk[None, None].astype(np.float32)})[0][0].transpose(1, 2, 0)
+    if out.max() > 2:
+        out = out / 255.0
+    out = cv2.resize(np.clip(out[:h2, :w2], 0, 1), (W, H), interpolation=cv2.INTER_CUBIC)
+    return np.where(hole[..., None], out, rgb)
+
+
+def lama_extend(rgb, a, rows, W2, ox, half_width, cx):
+    """Outpaint the garment downward in strips with LaMa; every strip sees the rows above it as context.
+
+    Each strip is limited horizontally to the target silhouette (+ margin), so the hole LaMa must
+    fill stays small and close to real fabric, which keeps colour, pattern and folds consistent.
+    """
+    h, w = a.shape
+    big = np.zeros((h + rows, W2, 3), np.float32)
+    known = np.zeros((h + rows, W2), bool)
+    big[:h, ox:ox + w] = rgb
+    known[:h, ox:ox + w] = cv2.erode((a > 0.9).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
+    known[h - 3:h] = False      # the photo's last rows are often soft/dark from the matte edge
+    width = 2 * half_width(rows - 1)
+    strip = int(max(20, min(rows, width * 0.14)))
+    ctx = int(strip * 2.5)
+    y = h
+    while y < h + rows:
+        y1 = min(h + rows, y + strip)
+        hw = max(half_width(min(y1 - h, rows - 1)), half_width(max(0, y - h)))
+        xa, xb = int(max(0, cx - hw - 6)), int(min(W2, cx + hw + 6))
+        ya = max(0, y - ctx)
+        sub, kn = big[ya:y1, xa:xb].copy(), known[ya:y1, xa:xb].copy()
+        if kn.sum() > 50:
+            # LaMa extrapolates badly at an image border (it paints a dark "floor"), so the strip is
+            # sandwiched: context above, the hole, then the context mirrored below -> interpolation.
+            c_img, c_kn = sub[: y - ya], kn[: y - ya]
+            sand = np.concatenate([sub, c_img[::-1]], 0)
+            sand_kn = np.concatenate([kn, c_kn[::-1]], 0)
+            res = lama_fill(sand, ~sand_kn)[: y1 - ya]
+            big[ya:y1, xa:xb] = np.where(kn[..., None], sub, res)
+            known[y:y1, xa:xb] = True
+        y = y1
+    return big[h:]
+
+
 def smoothstep(x):
     x = np.clip(x, 0, 1); return x * x * (3 - 2 * x)
 
 
-def extend(rgb, a, rows, target_w, seated, skin_mask=None):
+def extend(rgb, a, rows, target_w, seated, skin_mask=None, synth="lama"):
     """Return (rgb, alpha) with `rows` synthesised rows of garment appended (canvas may widen)."""
     h, w = a.shape
     if rows <= 0:
@@ -102,7 +180,10 @@ def extend(rgb, a, rows, target_w, seated, skin_mask=None):
         hw = half_width(min(y, rows - 1))
         return float(np.clip((x - (cx - hw)) / (2 * hw), 0, 1))
 
-    tex = quilt(rgb, src_mask, rows, W2, u_of_col)
+    if synth == "lama":
+        tex = lama_extend(rgb, a, rows, W2, ox, half_width, cx)
+    else:
+        tex = quilt(rgb, src_mask, rows, W2, u_of_col)
     yy, xx = np.mgrid[0:rows, 0:W2].astype(np.float32)
     k = yy / max(1, rows - 1)
     hw = np.vectorize(half_width)(np.arange(rows))[:, None].astype(np.float32)
@@ -113,9 +194,9 @@ def extend(rgb, a, rows, target_w, seated, skin_mask=None):
         alpha *= np.clip((np.sqrt(np.clip(1 - knee ** 2, 0, 1)) - np.abs(xn) * knee) * 6, 0, 1)
     # drape shading: broad folds from the shoulders down to the lap, darker toward the floor
     fold_f = cv2.resize(RNG.random((1, 7)).astype(np.float32), (W2, 1), interpolation=cv2.INTER_CUBIC)[0]
-    folds = 0.88 + 0.20 * fold_f[None, :] * (0.4 + 0.6 * k)
-    shade = (1 - 0.18 * k) * folds
-    shade *= 1 - 0.30 * np.clip(np.abs(xn) - 0.55, 0, 1) / 0.45            # turning away at the sides
+    folds = 1 + 0.18 * (fold_f[None, :] - 0.5) * k
+    shade = (1 - 0.14 * k) * folds
+    shade *= 1 - 0.30 * k * np.clip(np.abs(xn) - 0.55, 0, 1) / 0.45        # turning away at the sides
     if seated:
         shade *= 1 - 0.25 * np.exp(-(xn / 0.12) ** 2) * smoothstep((k - 0.55) / 0.35)   # crossed legs crease
         shade *= 1 - 0.22 * smoothstep((k - 0.82) / 0.18) * (np.abs(xn) < 0.9)        # underside of the knees

@@ -33,7 +33,7 @@ def main(only):
         hfov = np.degrees(2 * np.arctan(S.W / 2 / f_px))
         S.set_camera(cam, pitch, hfov, yaw)
         R.FOCUS_Z, R.N_STOP = float(np.linalg.norm(np.array([p["x"], p["y"], p["z"]]) - cam)), 1.2
-        q = dict(p, seated=False, keep=None if p["id"] != "mohamed_mushri" else 360)
+        q = dict(p, seated=False)
         R.main([q], name=f"closeup_{shot}_{p['id']}")
         print(shot, p["id"], "hfov %.1f" % hfov)
 

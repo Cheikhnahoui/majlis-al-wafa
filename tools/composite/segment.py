@@ -51,6 +51,24 @@ def largest_component(mask):
     return m
 
 
+_U2 = None
+
+
+def u2net_prob(bgr):
+    """Person probability map from U^2-Net (human segmentation), same size as the input."""
+    global _U2
+    if _U2 is None:
+        import onnxruntime as ort
+        _U2 = ort.InferenceSession(os.path.join(ROOT, "models", "u2net_human_seg.onnx"), providers=["CPUExecutionProvider"])
+    rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB).astype(np.float32)
+    x = cv2.resize(rgb, (320, 320), interpolation=cv2.INTER_AREA)
+    x = x / max(1.0, x.max())
+    x = (x - np.array([0.485, 0.456, 0.406], np.float32)) / np.array([0.229, 0.224, 0.225], np.float32)
+    out = _U2.run(None, {_U2.get_inputs()[0].name: x.transpose(2, 0, 1)[None].astype(np.float32)})[0][0, 0]
+    out = (out - out.min()) / max(1e-6, out.max() - out.min())
+    return cv2.resize(out, (bgr.shape[1], bgr.shape[0]), interpolation=cv2.INTER_CUBIC)
+
+
 def face_box(h, s):
     """Face box [x, y, w, h] from the hints (OpenCV 5 ships no Haar cascades), scaled by s."""
     if "face" not in h:
@@ -69,9 +87,18 @@ def segment(pid, h):
     s = min(1.0, 900 / max(H, W))
     small = cv2.resize(img, (int(W * s), int(H * s)), interpolation=cv2.INTER_AREA)
     sc = lambda b: [int(round(v * s)) for v in b]
+    face = face_box(h, s)
 
     m = np.full(small.shape[:2], cv2.GC_BGD, np.uint8)
     x0, y0, x1, y1 = sc(h["rect"]); m[y0:y1, x0:x1] = cv2.GC_PR_FGD
+    if h.get("u2net", True):  # learned person prior inside the rectangle drives the GrabCut seeds
+        rx0, ry0, rx1, ry1 = x0, y0, min(x1, small.shape[1]), min(y1, small.shape[0])
+        pr = u2net_prob(small[ry0:ry1, rx0:rx1])
+        sub = m[ry0:ry1, rx0:rx1]
+        sub[pr < 0.5] = cv2.GC_PR_BGD
+        sub[pr < 0.06] = cv2.GC_BGD
+        sub[pr > 0.97] = cv2.GC_FGD
+        np.save(os.path.join(DBG, pid + "_u2.npy"), pr.astype(np.float16))
     for b in h.get("bg", []):
         a0, b0, a1, b1 = sc(b); m[b0:b1, a0:a1] = cv2.GC_BGD
     for b in h.get("fg", []):
@@ -83,13 +110,22 @@ def segment(pid, h):
         if "face" in h:
             f0, g0, f1, g1 = sc(h["face"]); sel[g0:g1, f0:f1] = False
         m[dark & sel] = cv2.GC_BGD
-    face = face_box(h, s)
     if face is not None:
         fx, fy, fw, fh = face
         m[fy + fh // 6: fy + fh - fh // 8, fx + fw // 6: fx + fw - fw // 6] = cv2.GC_FGD
     bgm, fgm = np.zeros((1, 65), np.float64), np.zeros((1, 65), np.float64)
     cv2.grabCut(small, m, None, bgm, fgm, 8, cv2.GC_INIT_WITH_MASK)
     hard = np.where((m == cv2.GC_FGD) | (m == cv2.GC_PR_FGD), 1, 0).astype(np.uint8)
+    if h.get("u2net", True):  # GrabCut can only remove what U^2-Net is unsure of, and keeps what it is sure of
+        u2 = np.zeros(small.shape[:2], np.float32); u2[ry0:ry1, rx0:rx1] = pr
+        seeds_bg = np.zeros_like(hard, bool)
+        for bb in h.get("bg", []):
+            a0, b0, a1, b1 = sc(bb); seeds_bg[b0:b1, a0:a1] = True
+        hard = (((hard > 0) & (u2 > 0.35)) | (u2 > 0.85)).astype(np.uint8)
+        hard[seeds_bg] = 0
+        if face is not None:
+            fx, fy, fw, fh = face
+            hard[fy + fh // 6: fy + fh - fh // 8, fx + fw // 6: fx + fw - fw // 6] = 1
     hard = cv2.morphologyEx(hard, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
     hard = largest_component(hard)
     hard = cv2.resize(hard.astype(np.float32), (W, H), interpolation=cv2.INTER_LINEAR)
@@ -110,7 +146,10 @@ def segment(pid, h):
         sel = np.zeros((H, W), bool); sel[y0:y1, x0:x1] = True
         if "face" in h:
             f0, g0, f1, g1 = h["face"]; sel[g0:g1, f0:f1] = False
-        kill |= sel & (cv2.cvtColor(img, cv2.COLOR_BGR2GRAY) < h["luma_bg"]["below"])
+        dark_full = sel & (cv2.cvtColor(img, cv2.COLOR_BGR2GRAY) < h["luma_bg"]["below"])
+        if h.get("u2net", True):  # dark skin / neck shadow that U^2-Net calls person is not backdrop
+            dark_full &= cv2.resize(u2, (W, H), interpolation=cv2.INTER_LINEAR) < 0.5
+        kill |= dark_full
     kill = cv2.GaussianBlur(kill.astype(np.float32), (0, 0), 1.2) > 0.3
     alpha[kill] = 0
     if h.get("choke"):

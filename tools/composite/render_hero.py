@@ -33,11 +33,11 @@ SHEIKH_Z = S.ZW - 0.55
 PEOPLE = [  # id, x (m, +x = screen right), z (m), head-centre height (m), skin albedo (linear luma), cut rows, seated
     dict(id="ibrahim_niass",       x=1.72,  z=SHEIKH_Z, y=SEATED_HEAD_Y, skin=0.085, keep=850, seated=True),
     dict(id="mohamedou_nahwi",     x=1.02,  z=SHEIKH_Z, y=SEATED_HEAD_Y, skin=0.20,  keep=None, seated=True),
-    dict(id="mohamed_hafiz_nahwi", x=-1.02, z=SHEIKH_Z, y=SEATED_HEAD_Y, skin=0.23,  keep=None, seated=True),
+    dict(id="mohamed_hafiz_nahwi", x=-1.02, z=SHEIKH_Z, y=SEATED_HEAD_Y, skin=0.23,  keep=335, seated=True),
     dict(id="khalil_nahwi",        x=-1.72, z=SHEIKH_Z, y=SEATED_HEAD_Y, skin=0.17,  keep=None, seated=True),
     dict(id="mohamed_mushri",      x=-0.10, z=3.25,     y=1.63,          skin=0.10,  keep=360, seated=False),
 ]
-FOCUS_Z, N_STOP = 4.3, 4.0   # focus distance (m), aperture
+FOCUS_Z, N_STOP = 4.0, 4.0   # focus distance (m), aperture
 SENSOR_W = 0.0249
 
 
@@ -229,7 +229,7 @@ def person_light(L):
             dx, dy = lu - px, lv - py; dn = np.sqrt(dx ** 2 + dy ** 2) + 1e-6
             facing = np.clip((-gx * dx - gy * dy) / (gn * dn), 0, 1)
             d2 = max(0.2, float(((pos - np.array([L["cfg"]["x"], L["cfg"]["y"], L["z"]])) ** 2).sum()))
-            rim += (band * facing ** 1.5 * inten / d2 * 0.9)[..., None] * col
+            rim += (band * facing ** 1.5 * inten / d2 * 0.45)[..., None] * col
     return E, rim
 
 
@@ -278,7 +278,8 @@ def main(people=None, name="hero_S15"):
         core = lin[fy + int(fh * .35): fy + int(fh * .70), fx + int(fw * .28): fx + int(fw * .72)]
         ca = a[fy + int(fh * .35): fy + int(fh * .70), fx + int(fw * .28): fx + int(fw * .72)]
         skin_now = (luma(core) * ca).sum() / max(ca.sum(), 1)
-        alb = np.clip(lin * np.clip(c["skin"] / max(skin_now, 1e-4), 0.25, 4.0), 0, 0.92)
+        alb = lin * np.clip(c["skin"] / max(skin_now, 1e-4), 0.25, 4.0)
+        alb = np.where(alb < 0.5, alb, 0.5 + 0.3 * (1 - np.exp(-(alb - 0.5) / 0.3)))   # white cloth tops out ~0.8
         E, rim = person_light(L)
         col = alb * E + rim * np.clip(alb.mean(-1, keepdims=True) * 2.5 + 0.25, 0, 1.2)
         band_out = np.clip(cv2.GaussianBlur(a, (0, 0), 4) - a, 0, 1)
