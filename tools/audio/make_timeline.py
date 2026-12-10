@@ -17,6 +17,24 @@ if x.ndim > 1:
 total = int(round(shots["duration"] * sr)); off = int(round(shots["audio_offset"] * sr))
 track = np.zeros(total, np.float32)
 n = min(len(x), total - off); track[off:off + n] = x[:n]
+vo_path = os.path.join(ROOT, "data", "voiceover.json")
+if os.path.exists(vo_path):   # intro/outro voice excerpts, fitted inside the existing timing
+    vo = json.load(open(vo_path, encoding="utf-8"))
+    v, vsr = sf.read(os.path.join(ROOT, vo["source"]), dtype="float32")
+    if v.ndim > 1:
+        v = v.mean(1)
+    assert vsr == sr, "resampling not implemented"
+    g = 10 ** (vo["gain_db"] / 20); nf = int(sr * vo["fade_ms"] / 1000)
+    for seg in vo["segments"]:
+        clip = v[int(seg["src_in"] * sr): int(seg["src_out"] * sr)].copy() * g
+        ramp = np.sin(np.linspace(0, np.pi / 2, nf)) ** 2
+        clip[:nf] *= ramp; clip[-nf:] *= ramp[::-1]
+        at = int(seg["film_at"] * sr); end = at + len(clip)
+        assert end <= total, f"{seg['part']} would run past the film end"
+        busy = np.abs(track[at:end]).max()
+        assert busy == 0, f"{seg['part']} overlaps the recitation"
+        track[at:end] += clip
+        print("%s: src %.2f-%.2f -> film %.2f-%.2f" % (seg["part"], seg["src_in"], seg["src_out"], at / sr, end / sr))
 pcm = (np.clip(track, -1, 1) * 32767).astype("<i2").tobytes()
 enc = lameenc.Encoder(); enc.set_bit_rate(96); enc.set_in_sample_rate(sr); enc.set_channels(1); enc.set_quality(2)
 out = enc.encode(pcm) + enc.flush()
