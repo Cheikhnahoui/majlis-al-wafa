@@ -51,6 +51,23 @@ if os.path.exists(vo_path):   # spoken intro: pieces of the voice recording, joi
         print("room tone before the first word: %.3f s, max %.4f (faded under the voice)" % ((len(lead) - nz[0]) / sr, np.abs(lead).max()))
     track[at:end] += clip
     print("voice: %.2f s placed at film %.2f-%.2f, peak %.2f" % (len(clip) / sr, at / sr, end / sr, np.abs(clip).max()))
+if "outro_audio" in shots:   # outro voice: whole recording, unedited; its last sample is the film's last
+    oa = shots["outro_audio"]
+    v, vsr = sf.read(os.path.join(ROOT, oa["source"]), dtype="float32")
+    if v.ndim > 1:
+        v = v.mean(1)
+    assert vsr == sr, "resampling not implemented"
+    speech = v[np.abs(v) > 0.02]; rec = track[np.abs(track) > 0.02]
+    match = 20 * np.log10(np.sqrt((rec ** 2).mean()) / np.sqrt((speech ** 2).mean()))
+    gain = min(10 ** (match / 20), 0.95 / np.abs(v).max())       # level-match, never clip
+    at = int(round(oa["film_at"] * sr))
+    track = track[:at + len(v)]
+    if len(track) < at + len(v):
+        track = np.concatenate([track, np.zeros(at + len(v) - len(track), np.float32)])
+    assert np.abs(track[at:]).max() < 1e-3, "outro voice overlaps the recitation"
+    track[at:] = v * gain
+    assert abs(len(track) / sr - shots["duration"]) < 0.002, "film duration != end of outro voice"
+    print("outro: %.4f s at film %.2f-%.4f, gain %+.1f dB" % (len(v) / sr, at / sr, len(track) / sr, 20 * np.log10(gain)))
 pcm = (np.clip(track, -1, 1) * 32767).astype("<i2").tobytes()
 enc = lameenc.Encoder(); enc.set_bit_rate(96); enc.set_in_sample_rate(sr); enc.set_channels(1); enc.set_quality(2)
 out = enc.encode(pcm) + enc.flush()

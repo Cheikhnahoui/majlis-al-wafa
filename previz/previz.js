@@ -319,9 +319,12 @@
     if (playing) {
       // audio is the master clock; while it is still buffering (paused-by-browser / waiting) the
       // picture waits for it instead of running ahead. Without usable audio, fall back to the timer.
-      if (audioOK && !audio.error) t = audio.currentTime;
+      const audioClock = audioOK && !audio.error;
+      if (audioClock) t = audio.currentTime;
       else t += (now - last) / 1000;
-      if (t >= DUR) { t = DUR; setPlaying(false); }
+      // the film ends on the outro voice's last sample: with audio as the clock, stop on its
+      // "ended" event (never pause it early); the timer fallback stops at DUR
+      if (t >= DUR) { t = DUR; if (!audioClock || audio.ended) setPlaying(false); }
     }
     last = now;
     render();
